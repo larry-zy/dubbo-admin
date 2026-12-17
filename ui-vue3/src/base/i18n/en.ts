@@ -39,8 +39,10 @@ const words: I18nType = {
     explicitSource: 'Explicitly saved by you',
     noExpiry: 'No expiry',
     expired: 'Expired',
-    noProject: 'No project selected',
-    noTask: 'No task selected',
+    selectProject: 'Project',
+    selectTask: 'Task',
+    noProject: 'No project',
+    noTask: 'No task',
     cancel: 'Cancel',
     save: 'Confirm and save',
     confirm: 'Confirm memory change',
@@ -61,13 +63,14 @@ const words: I18nType = {
     retryRefresh: 'Refresh the latest version',
     discardDraft: 'Discard draft',
     recordMissing: 'This memory was deleted. Discard the draft or close this editor.',
+    deleteMemory: 'Delete this memory',
     deleteHint:
-      'Delete this memory? It will stop being used as an active memory. Independent chat statements and earlier replies remain.',
+      'Future conversations will no longer use this memory. Existing messages and replies will be kept.',
     clearHint:
-      'Clear all your memories? This removes every saved memory, including records on other pages. Chat history remains.',
+      'All saved memories across all pages will be permanently deleted. Messages and replies will be kept.',
     disableHint:
-      'Disable memory? Records remain saved. Matching injection and new saves will be disabled.',
-    enableHint: 'Enable memory? Valid saved records may be used in future matching conversations.',
+      'Saved memories will be kept. You cannot use, add or edit them while memory is disabled.',
+    enableHint: 'Matching memories will be available in future conversations.',
     disabledHint:
       'Memory is disabled. Saved records remain available for viewing, deletion and clearing.',
     categories: {
@@ -100,7 +103,10 @@ const words: I18nType = {
   },
   aiChat: {
     clearHistory: 'Clear current chat',
-    clearHistoryConfirm: 'Delete this conversation and its messages? This cannot be undone.',
+    clearHistoryConfirm:
+      'All messages in this conversation will be deleted. This cannot be undone. Other conversations will be kept.',
+    deleteConversation: 'Delete conversation',
+    cancel: 'Cancel',
     historyCleared: 'Current conversation cleared',
     errors: {
       SESSION_BUSY: 'This session is already processing another request. Please wait.',
@@ -114,6 +120,58 @@ const words: I18nType = {
       RESOURCE_NOT_ACCESSIBLE: 'This conversation is no longer available to your account.',
       SERVER_ERROR: 'The AI service returned an error. Please try again later.',
       NETWORK_ERROR: 'Network connection failed. Check your connection and retry.'
+    },
+    title: 'Dubbo Admin AI',
+    welcomeMessage: 'What would you like to troubleshoot?',
+    welcomeTagline: 'Describe the problem or choose an example below.',
+    placeholder: 'Ask a question or paste an error log…',
+    followUps: {
+      verify: {
+        title: 'Verify this',
+        content: 'How can I verify this? Which metrics and results should I look for?'
+      },
+      logs: {
+        title: 'Which logs?',
+        content: 'Which logs and fields should I provide to help narrow this down?'
+      },
+      example: {
+        title: 'Show an example',
+        content: 'Show a concrete Dubbo example based on this answer and explain the key details.'
+      }
+    },
+    suggestions: {
+      distribution: {
+        title: 'Load balancing',
+        content: 'What should I check when requests are unevenly distributed across instances?'
+      },
+      retry: {
+        title: 'Duplicate calls',
+        content: 'One order triggered two calls. How can I tell if a retry caused it?'
+      },
+      rollout: {
+        title: 'Canary release',
+        content: 'How do I check that only canary users reach the new version?'
+      },
+      pool: {
+        title: 'Thread pools',
+        content: 'The provider thread pool is full. Are calls slow or is concurrency too high?'
+      },
+      timeout: {
+        title: 'RPC timeouts',
+        content: 'How do I tell if one provider instance is causing timeouts?'
+      },
+      discovery: {
+        title: 'Service discovery',
+        content: 'A provider is registered. Why can’t the consumer find it?'
+      },
+      routing: {
+        title: 'Traffic routing',
+        content: 'How can I check if a tag routing rule is taking effect?'
+      },
+      config: {
+        title: 'Configuration',
+        content: 'Which timeout takes precedence, the method or service setting?'
+      }
     }
   },
   loginDomain: {

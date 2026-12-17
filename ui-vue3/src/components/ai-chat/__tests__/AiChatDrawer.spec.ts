@@ -52,16 +52,12 @@ const MessageListStub = defineComponent({
 
 const ChatInputStub = defineComponent({
   name: 'ChatInput',
-  props: ['labels', 'showHistory'],
-  emits: ['sendMessage', 'handleNewChat'],
+  props: ['labels'],
+  emits: ['sendMessage'],
   setup(_, { emit, expose }) {
     const inputMessage = ref('')
     expose({ inputMessage, focus: vi.fn() })
-    return () =>
-      h('div', [
-        h('button', { class: 'send-message', onClick: () => emit('sendMessage') }),
-        h('button', { class: 'new-chat', onClick: () => emit('handleNewChat') })
-      ])
+    return () => h('button', { class: 'send-message', onClick: () => emit('sendMessage') })
   }
 })
 
@@ -267,6 +263,67 @@ describe('AiChatDrawer', () => {
     expect(renderedMessages.map((item) => item.role)).toEqual(['user', 'assistant'])
   })
 
+  it('cycles through suggestions, preserves edited drafts and never auto-sends follow-ups', async () => {
+    const suggestions = Array.from({ length: 8 }, (_, i) => ({
+      title: 'Topic ' + i,
+      icon: '?',
+      content: 'Question ' + i
+    }))
+    const followUps = [{ title: 'Verify', icon: '?', content: 'How can I verify this?' }]
+    const service = {
+      createSession: vi.fn().mockResolvedValue('session-1'),
+      sendChatMessage: vi.fn().mockResolvedValue(createMessageStream('Check the provider.'))
+    }
+    const wrapper = mount(AiChatDrawer, {
+      props: { open: true, service, suggestions, followUps },
+      global: { stubs: { 'a-drawer': DrawerStub, 'a-button': true } }
+    })
+    const field = wrapper.get('textarea')
+    expect(wrapper.findAll('.question')).toHaveLength(4)
+    await wrapper.get('.question').trigger('click')
+    expect(field.element.value).toBe('Question 0')
+    await wrapper.get('.next-questions').trigger('click')
+    await wrapper.get('.question').trigger('click')
+    expect(field.element.value).toBe('Question 4')
+    await wrapper.get('.next-questions').trigger('click')
+    expect(wrapper.get('.question').text()).toContain('Topic 0')
+    expect(service.createSession).not.toHaveBeenCalled()
+    await wrapper.get('.send').trigger('click')
+    await flushPromises()
+    await field.setValue('I checked the logs')
+    const follow = wrapper.get('.follow-ups button')
+    await follow.trigger('click')
+    await follow.trigger('click')
+    expect(field.element.value).toBe('I checked the logs\nHow can I verify this?')
+    expect(service.sendChatMessage).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('closes expanded usage details on Escape without closing the drawer', async () => {
+    const wrapper = mountDrawer({
+      createSession: vi.fn().mockResolvedValue('session-1'),
+      sendChatMessage: vi
+        .fn()
+        .mockResolvedValue(createMessageStream('Answer', { usage: { totalTokens: 29 } }))
+    })
+    const exposed = wrapper.findComponent(ChatInputStub).vm.$.exposed as {
+      inputMessage: { value: string }
+    }
+    exposed.inputMessage.value = 'question'
+    await wrapper.get('.send-message').trigger('click')
+    await flushPromises()
+    const panel = wrapper.get('details')
+    const escape = vi.fn()
+    wrapper.element.addEventListener('keydown', escape)
+    panel.element.open = true
+    await panel.get('summary').trigger('keydown', { key: 'Escape' })
+    expect(panel.element.open).toBe(false)
+    expect(escape).not.toHaveBeenCalled()
+    await panel.get('summary').trigger('keydown', { key: 'Escape' })
+    expect(escape).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
   it('works without session history and forwards labels and suggestions', () => {
     const service: ChatService<unknown> = {
       createSession: vi.fn().mockResolvedValue('session-1'),
@@ -280,7 +337,7 @@ describe('AiChatDrawer', () => {
       suggestions
     })
 
-    expect(wrapper.findComponent(ChatInputStub).props('showHistory')).toBe(false)
+    expect(wrapper.find('[data-testid="chat-history"]').exists()).toBe(false)
     expect(wrapper.findComponent(SessionHistoryModalStub).exists()).toBe(false)
     expect(wrapper.findComponent(MessageListStub).props('labels').title).toBe('Project Assistant')
     expect(wrapper.findComponent(MessageListStub).props('suggestions')).toEqual(suggestions)
@@ -296,7 +353,7 @@ describe('AiChatDrawer', () => {
     }
     const wrapper = mountDrawer(service)
 
-    expect(wrapper.findComponent(ChatInputStub).props('showHistory')).toBe(true)
+    expect(wrapper.find('[data-testid="chat-history"]').exists()).toBe(true)
     expect(wrapper.findComponent(SessionHistoryModalStub).exists()).toBe(true)
   })
 
@@ -474,7 +531,7 @@ describe('AiChatDrawer', () => {
     await flushPromises()
     expect(service.sendChatMessage).toHaveBeenCalledTimes(1)
 
-    await wrapper.find('.new-chat').trigger('click')
+    await wrapper.get('[data-testid="new-chat"]').trigger('click')
     await flushPromises()
     await wrapper.find('.retry-message').trigger('click')
     await flushPromises()
@@ -493,11 +550,9 @@ describe('AiChatDrawer', () => {
       sendChatMessage: vi.fn().mockResolvedValue(createEmptyStream())
     }
     const wrapper = mountDrawer(service)
-    const input = wrapper.findComponent(ChatInputStub)
-
-    await input.find('.new-chat').trigger('click')
+    await wrapper.get('[data-testid="new-chat"]').trigger('click')
     await flushPromises()
-    await input.find('.new-chat').trigger('click')
+    await wrapper.get('[data-testid="new-chat"]').trigger('click')
     await flushPromises()
 
     expect(service.createSession).toHaveBeenCalledTimes(2)
